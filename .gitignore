@@ -1,0 +1,11 @@
+# Input manifests hold plaintext credentials - only sealed output belongs in git.
+*.secrets.yaml
+!examples/*.secrets.yaml
+
+# Certificates and key material
+*.pem
+*.pfx
+*.p12
+*.key
+.certs/
+!examples/example.p12

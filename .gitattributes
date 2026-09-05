@@ -1,0 +1,5 @@
+# Shell scripts and the Dockerfile run inside a Linux container - they must stay LF,
+# regardless of the checkout platform. CRLF here means "bad interpreter: /bin/bash^M".
+* text=auto eol=lf
+*.p12 binary
+*.pem binary

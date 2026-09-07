@@ -38,6 +38,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
+          provenance: false
+          sbom: false
           tags: ghcr.io/albertsen96/kubeseal-box:latest
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}

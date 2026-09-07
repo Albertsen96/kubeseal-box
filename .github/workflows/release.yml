@@ -2,13 +2,10 @@ name: build
 
 on:
   push:
-    branches:
-      - main
-      - 'release/**'
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
-# Two pushes to the same line must not race for the same patch number.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -17,22 +14,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # to push the release tag
-      packages: write   # to publish to GHCR
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # version.sh reads tags and counts commits
 
       - name: Shellcheck
-        run: shellcheck seal.sh image/entrypoint.sh ci/version.sh
-
-      - name: Decide version
-        id: version
-        if: github.event_name != 'pull_request'
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          ci/version.sh "${GITHUB_REF_NAME}" "$image" | tee -a "$GITHUB_OUTPUT"
+        run: shellcheck seal.sh image/entrypoint.sh
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -50,29 +38,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.version.outputs.tags }}
+          tags: ghcr.io/albertsen96/kubeseal-box:latest
           labels: |
-            org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-      # Only after the image is actually published - never tag a release that failed to ship.
-      - name: Tag the release
-        if: steps.version.outputs.should_tag == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "${{ steps.version.outputs.version }}" -m "Release ${{ steps.version.outputs.version }}"
-          git push origin "${{ steps.version.outputs.version }}"
-
-      - name: Summary
-        if: github.event_name != 'pull_request'
-        run: |
-          {
-            echo "### ${{ steps.version.outputs.version }}"
-            echo
-            echo '```'
-            echo "${{ steps.version.outputs.tags }}"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"

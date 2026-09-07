@@ -132,6 +132,23 @@ The manifest contains your credentials **in plaintext**. Only the generated `*.s
 *.pfx
 ```
 
+## Versioning
+
+Trunk-based. `main` carries the next minor line; every released line lives on its own branch.
+
+| Push to | Publishes | Git tag |
+| --- | --- | --- |
+| `main` | `0.2.4-prerelease`, `main`, `sha-…` | none |
+| `release/0.1` | `0.1.2`, `0.1`, and `latest`&nbsp;† | `0.1.2` |
+| a pull request | nothing — builds only | none |
+
+- The minor line `main` builds comes from the [`VERSION`](VERSION) file. Its patch counter is the number of commits since `VERSION` last changed, so it restarts at `0` on every bump.
+- On a `release/M.N` branch the patch is the highest already-released patch on that line, plus one — fix a bug on `0.1` and you simply get `0.1.3`. Cutting the branch from an existing tag reuses that version rather than burning a number.
+- † `latest` moves only when the new version is the highest released so far, so patching an old line never drags `latest` backwards.
+- The git tag is pushed only after the image is published, so a tag never points at a release that failed to ship.
+
+To pin: `0.1.2` for one exact build, `0.1` to follow that line's fixes, `latest` for the newest release. `main` and `*-prerelease` are untested trunk builds — don't depend on them.
+
 ## What's in the image
 
 `alpine:3.20` with pinned [`kubeseal`](https://github.com/bitnami-labs/sealed-secrets) 0.38.4, [`yq`](https://github.com/mikefarah/yq) 4.44.3 and `openssl`. Built for `linux/amd64` and `linux/arm64`. No `kubectl`, no kubeconfig, no network access needed at runtime.
